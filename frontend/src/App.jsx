@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import axios from 'axios';
 import RecipeDetail from './RecipeDetail.jsx';
+import Login from './Login.jsx';
+import Register from './Register.jsx';
+import { useAuth } from './AuthContext.jsx';
 import './App.css';
 
 const API = import.meta.env.VITE_API_URL;
@@ -44,15 +47,32 @@ function Home() {
 }
 
 export default function App() {
+  const { user, logout } = useAuth();
+
   return (
     <>
       <header className="header">
         <Link to="/"><h1>TriniTaste</h1></Link>
+        <nav className="nav">
+          {user ? (
+            <>
+              <span>Hi, {user.username}</span>
+              <button className="nav-btn" onClick={logout}>Log out</button>
+            </>
+          ) : (
+            <>
+              <Link to="/login">Log in</Link>
+              <Link to="/register">Sign up</Link>
+            </>
+          )}
+        </nav>
       </header>
       <main className="container">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/recipes/:id" element={<RecipeDetail />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
         </Routes>
       </main>
     </>
