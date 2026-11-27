@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from './AuthContext.jsx';
+import usePageTitle from './usePageTitle.js';
+
+
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -11,6 +14,8 @@ export default function Login() {
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  usePageTitle('Log in');
 
   const handleSubmit = async (e) => {
     e.preventDefault();

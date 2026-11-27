@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from './AuthContext.jsx';
+import usePageTitle from './usePageTitle.js';
+
+
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -16,6 +19,8 @@ const VERB = { view: 'Viewed', save: 'Saved', rating: 'Rated' };
 
 export default function Profile() {
   const { user } = useAuth();
+
+  usePageTitle('My Profile');
 
   // prefs is an object like { Spicy: 90, Curry: 80 }.
   // A taste is "selected" if it appears as a key; the value is its strength.

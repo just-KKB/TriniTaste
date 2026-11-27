@@ -6,13 +6,18 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import RecipeCard from './RecipeCard.jsx';
+import usePageTitle from './usePageTitle.js';
 
 const API = import.meta.env.VITE_API_URL;
+
+
 
 export default function Library() {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  usePageTitle('My Recipe Library');
 
   // Load the saved recipes once when the page opens.
   useEffect(() => {

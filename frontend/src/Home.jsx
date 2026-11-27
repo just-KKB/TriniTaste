@@ -7,6 +7,8 @@ import RecipeCard from './RecipeCard.jsx';
 import ShiftNotice from './ShiftNotice.jsx';
 import { StarDisplay } from './Stars.jsx';
 import { useAuth } from './AuthContext.jsx';
+import usePageTitle from './usePageTitle.js';
+
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -22,6 +24,8 @@ export default function Home() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const category = params.get('category') || '';
+
+  usePageTitle(q ? `Search: ${q}` : `Category: ${category}`);
 
   const [recipes, setRecipes] = useState([]);         // main grid
   const [recommended, setRecommended] = useState([]); // logged-in only
@@ -179,3 +183,4 @@ export default function Home() {
     </>
   );
 }
+

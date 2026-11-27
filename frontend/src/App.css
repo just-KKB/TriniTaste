@@ -144,3 +144,42 @@ a.avatar:hover { background: var(--gold-light); color: var(--dark); }
 
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand img { border-radius: 8px; }
+
+/* ---------- RECIPE PAGE: HISTORY, CHECKLISTS, PROGRESS ---------- */
+.main-col { display: flex; flex-direction: column; gap: 16px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.small-note { font-size: 13px; margin: 0 0 4px; }
+.reset-btn { color: var(--muted); }
+
+/* A little history */
+.panel-label { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #8a6a2f; margin: 0 0 8px; }
+.history-panel p { margin: 0; line-height: 1.6; }
+.fun-fact { background: #fff3e0; border-left: 4px solid var(--gold); border-radius: 6px; padding: 10px 14px; margin-top: 12px; line-height: 1.5; }
+
+/* Progress bar */
+.progress-wrap { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.progress { flex: 1; height: 8px; background: #e2d3b3; border-radius: 6px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--gold); transition: width 0.25s; }
+.progress-text { font-size: 12px; color: var(--muted); font-weight: bold; white-space: nowrap; }
+
+/* Tick boxes (shared) */
+.steps input[type="checkbox"],
+.checklist input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--dark); cursor: pointer; flex-shrink: 0; }
+
+/* Steps */
+.panel ol.steps { list-style: none; padding-left: 0; margin: 0; }
+.step label { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; line-height: 1.5; }
+.step label span { flex: 1; }
+.step input { margin-top: 2px; }
+.step-num { display: block; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+.step.done label span { text-decoration: line-through; color: var(--muted); }
+
+/* Ingredients */
+.checklist li { align-items: center; }
+.checklist label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+.checklist li.have { background: #e9dcc0; }
+.checklist li.have label span { color: var(--muted); }
+.still-need { font-size: 13px; margin: 10px 0 0; color: var(--dark); }
+
+/* Finished message */
+.done-box { background: #e8f3e1; border: 1px solid #9bc48a; border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-weight: bold; font-size: 14px; }

@@ -9,10 +9,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import RecipeCard from './RecipeCard.jsx';
+import usePageTitle from './usePageTitle.js';
+
 
 const API = import.meta.env.VITE_API_URL;
 
 export default function ForYou() {
+    usePageTitle('For You');
+
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
