@@ -1,3 +1,17 @@
+// =====================================================================
+// App.jsx  (FRONTEND) - UPDATED
+// The header (navigation) and the list of pages.
+//
+// HEADER DIFFERENCE:
+//   GUEST        Home | search box | "Guest" tag | Log in | Sign up
+//   LOGGED-IN    Home | My Library | For You | search box | avatar | Log out
+//                (the avatar opens the Profile page)
+//
+// PAGE DIFFERENCE:
+//   Open to all:       /  /recipes/:id  /login  /register
+//   Logged-in only:    /library  /for-you  /profile  (guests go to /login)
+// =====================================================================
+
 import { useState } from 'react';
 import { Routes, Route, Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
@@ -6,6 +20,7 @@ import Home from './Home.jsx';
 import RecipeDetail from './RecipeDetail.jsx';
 import Library from './Library.jsx';
 import ForYou from './ForYou.jsx';
+import Profile from './Profile.jsx';
 import Login from './Login.jsx';
 import Register from './Register.jsx';
 import './App.css';
@@ -15,7 +30,7 @@ function Header() {
   const navigate = useNavigate();
   const [term, setTerm] = useState(''); // text in the search box
 
-  // First two letters of the username
+  // First two letters of the username, shown in the round avatar ("KB").
   const initials = user ? user.username.slice(0, 2).toUpperCase() : '';
 
   // Searching sends the user to the home page with ?q=their-word.
@@ -31,7 +46,7 @@ function Header() {
 
       <nav className="nav-links" aria-label="Main">
         <NavLink to="/" end>Home</NavLink>
-        {/* ONLY for logged-in users */}
+        {/* These two links exist ONLY for logged-in users */}
         {user && <NavLink to="/library">My Library</NavLink>}
         {user && <NavLink to="/for-you">For You</NavLink>}
       </nav>
@@ -45,7 +60,8 @@ function Header() {
 
       {user ? (
         <div className="nav-user">
-          <span className="avatar" title={user.username}>{initials}</span>
+          {/* The avatar is now a link to the Profile page */}
+          <Link to="/profile" className="avatar" title="My profile" aria-label="My profile">{initials}</Link>
           <button type="button" className="nav-btn" onClick={logout}>Log out</button>
         </div>
       ) : (
@@ -72,6 +88,7 @@ export default function App() {
           {/* Wrapped in RequireAuth: guests are redirected to /login */}
           <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
           <Route path="/for-you" element={<RequireAuth><ForYou /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
         </Routes>
       </main>
     </>

@@ -398,6 +398,162 @@ app.get('/api/me', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
+// =====================================================================
+// ADAPTIVE PREFERENCES + PROFILE
+// =====================================================================
 
+// Only these tastes are allowed to be saved (same list as the sign-up page).
+const VALID_TASTES = ['Spicy', 'Curry', 'Seafood', 'Rice Dishes', 'Vegetarian',
+  'Sunday Lunch', 'Beginner', 'Breads', 'Soups', 'Street Food'];
+
+// ---- ADAPTIVE ALGORITHM SETTINGS ----
+// Each action is worth points: viewing = 1, rating = 2, saving = 3.
+// A taste the user does NOT have in their profile is flagged as a "shift"
+// when, inside the last 30 days, it has gathered at least:
+const SHIFT_MIN_SCORE = 6;  // total activity points for that taste
+const SHIFT_MIN_DAYS = 1;   // number of different days it was explored
+// DEMO: 1 lets you test the notice in one sitting.
+// REAL USE: set to 2 or more so one browsing session cannot trigger it.
+
+// ---------------------------------------------------------------------
+app.get('/api/preference-shift', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT rc.category,
+              SUM(CASE ua.activity_type WHEN 'save' THEN 3 WHEN 'rating' THEN 2 ELSE 1 END)::int AS score,
+              COUNT(DISTINCT DATE(ua.activity_date))::int AS active_days
+       FROM user_activity ua
+       JOIN recipe_categories rc ON rc.recipe_id = ua.recipe_id
+       WHERE ua.user_id = $1
+         AND ua.activity_type IN ('view', 'save', 'rating')
+         AND ua.activity_date > GREATEST(
+               COALESCE((SELECT MAX(activity_date) FROM user_activity
+                         WHERE user_id = $1 AND activity_type = 'shift_reviewed'),
+                        'epoch'::timestamp),
+               (NOW() - INTERVAL '30 days')::timestamp)
+         AND rc.category NOT IN (SELECT category FROM user_preferences WHERE user_id = $1)
+       GROUP BY rc.category
+       HAVING SUM(CASE ua.activity_type WHEN 'save' THEN 3 WHEN 'rating' THEN 2 ELSE 1 END) >= $2
+          AND COUNT(DISTINCT DATE(ua.activity_date)) >= $3
+       ORDER BY score DESC
+       LIMIT 3`,
+      [req.userId, SHIFT_MIN_SCORE, SHIFT_MIN_DAYS]
+    );
+    res.json(result.rows); // empty list = no shift detected
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ---------------------------------------------------------------------
+// POST /api/preference-shift/accept   (LOGGED IN ONLY)
+// The user said "yes, add these to my tastes".
+// Adds each taste with a score of 70, then records a "reviewed" marker.
+// ---------------------------------------------------------------------
+app.post('/api/preference-shift/accept', requireAuth, async (req, res) => {
+  try {
+    const cats = Array.isArray(req.body.categories)
+      ? req.body.categories.filter((c) => VALID_TASTES.includes(c))
+      : [];
+    for (const category of cats) {
+      await pool.query(
+        `INSERT INTO user_preferences (user_id, category, preference_score)
+         VALUES ($1, $2, 70)
+         ON CONFLICT (user_id, category) DO NOTHING`,
+        [req.userId, category]
+      );
+    }
+    await logActivity(req.userId, null, 'shift_reviewed');
+    res.json({ added: cats });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ---------------------------------------------------------------------
+// POST /api/preference-shift/dismiss   (LOGGED IN ONLY)
+// The user said "not now". We record the marker so the same
+// activity does not trigger the notice again.
+// ---------------------------------------------------------------------
+app.post('/api/preference-shift/dismiss', requireAuth, async (req, res) => {
+  await logActivity(req.userId, null, 'shift_reviewed');
+  res.json({ dismissed: true });
+});
+
+// ---------------------------------------------------------------------
+// PUT /api/preferences             (LOGGED IN ONLY)
+// Saves the whole taste profile from the Profile page.
+// Body: { preferences: [{ category: "Spicy", score: 90 }, ...] }
+// A database TRANSACTION makes it all-or-nothing: if anything fails the
+// old profile is kept (ROLLBACK), so a user is never left half-updated.
+// ---------------------------------------------------------------------
+app.put('/api/preferences', requireAuth, async (req, res) => {
+  const list = Array.isArray(req.body.preferences) ? req.body.preferences : [];
+
+  // Keep only allowed tastes, clamp each score to 10-100, remove duplicates.
+  const clean = [...new Map(
+    list
+      .filter((p) => VALID_TASTES.includes(p.category))
+      .map((p) => [p.category, {
+        category: p.category,
+        score: Math.min(100, Math.max(10, parseInt(p.score, 10) || 80)),
+      }])
+  ).values()];
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    await client.query('DELETE FROM user_preferences WHERE user_id = $1', [req.userId]);
+    for (const p of clean) {
+      await client.query(
+        'INSERT INTO user_preferences (user_id, category, preference_score) VALUES ($1, $2, $3)',
+        [req.userId, p.category, p.score]
+      );
+    }
+    await client.query('COMMIT');
+
+    // Saving the profile by hand also counts as "reviewed".
+    await logActivity(req.userId, null, 'shift_reviewed');
+    res.json({ preferences: clean });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  } finally {
+    if (client) client.release(); // always give the connection back to the pool
+  }
+});
+
+// ---------------------------------------------------------------------
+// GET /api/activity                (LOGGED IN ONLY)
+// Counters and the 8 most recent actions, for the Profile page.
+// ---------------------------------------------------------------------
+app.get('/api/activity', requireAuth, async (req, res) => {
+  try {
+    const recent = await pool.query(
+      `SELECT ua.activity_type, ua.activity_date, r.recipe_id, r.recipe_name
+       FROM user_activity ua
+       JOIN recipes r ON r.recipe_id = ua.recipe_id
+       WHERE ua.user_id = $1 AND ua.activity_type IN ('view', 'save', 'rating')
+       ORDER BY ua.activity_date DESC
+       LIMIT 8`,
+      [req.userId]
+    );
+    const stats = await pool.query(
+      `SELECT (SELECT COUNT(*) FROM saved_recipes WHERE user_id = $1)::int AS saved,
+              (SELECT COUNT(*) FROM ratings WHERE user_id = $1)::int AS rated,
+              (SELECT COUNT(*) FROM user_activity
+                WHERE user_id = $1 AND activity_type = 'view')::int AS views`,
+      [req.userId]
+    );
+    res.json({ stats: stats.rows[0], recent: recent.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
 module.exports = app;
 

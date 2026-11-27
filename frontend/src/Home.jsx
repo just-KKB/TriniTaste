@@ -1,20 +1,10 @@
 // =====================================================================
-// Home.jsx  (FRONTEND) - NEW (replaces the old Home inside App.jsx)
-// Built from Diagram 4.1 (Homepage Wireframe) in the report.
-//
-// GUEST sees:       hero, tabs, "create an account" banner,
-//                   Most Loved, All Recipes
-// LOGGED-IN sees:   hero ("Welcome back"), tabs,
-//                   "Recommended for you", Most Loved, All Recipes
-//
-// The search word (?q=) and the category (?category=) live in the URL,
-// so the header search box, the chips and the tabs all share them.
-// =====================================================================
 
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import RecipeCard from './RecipeCard.jsx';
+import ShiftNotice from './ShiftNotice.jsx';
 import { StarDisplay } from './Stars.jsx';
 import { useAuth } from './AuthContext.jsx';
 
@@ -38,6 +28,10 @@ export default function Home() {
   const [topRated, setTopRated] = useState([]);       // "Most Loved"
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // A counter that goes up when the user accepts new tastes. Because the
+  // recommendations effect depends on it, they reload automatically.
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Change the category in the URL ('' removes the filter).
   const setCategory = (c) => {
@@ -66,7 +60,7 @@ export default function Home() {
     axios.get(`${API}/api/recommendations`)
       .then((res) => setRecommended(res.data))
       .catch(() => setRecommended([]));
-  }, [user]);
+  }, [user, reloadKey]);
 
   const filtering = q || category; // is the user searching or filtering?
 
@@ -126,6 +120,11 @@ export default function Home() {
         </div>
       )}
 
+      {/* ---------- ADAPTIVE TASTE-SHIFT NOTICE (logged-in users only) ---------- */}
+      {user && !filtering && (
+        <ShiftNotice onChanged={() => setReloadKey((k) => k + 1)} />
+      )}
+
       {/* ---------- RECOMMENDED FOR YOU (logged-in users only) ---------- */}
       {user && !filtering && (
         <>
@@ -141,7 +140,7 @@ export default function Home() {
               ))}
             </div>
           ) : (
-            <p className="muted">No matches yet. Save or rate a few recipes and your picks will appear here.</p>
+            <p className="muted">No matches yet. Choose your tastes on your <Link to="/profile"><strong>profile</strong></Link> and your picks will appear here.</p>
           )}
         </>
       )}
