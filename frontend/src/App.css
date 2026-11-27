@@ -140,3 +140,7 @@ a.avatar:hover { background: var(--gold-light); color: var(--dark); }
 .strength-row input[type="range"] { width: 100%; accent-color: var(--gold); }
 .activity-list { list-style: none; padding: 0; margin: 0; }
 .activity-list li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { border-radius: 8px; }
