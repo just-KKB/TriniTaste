@@ -3,8 +3,8 @@
 // The header (navigation) and the list of pages.
 //
 // HEADER DIFFERENCE:
-//   GUEST        Home | search box | "Guest" tag | Log in | Sign up
-//   LOGGED-IN    Home | My Library | For You | search box | avatar | Log out
+//   GUEST        logo | Home | search box | "Guest" tag | Log in | Sign up
+//   LOGGED-IN    logo | Home | My Library | For You | search box | avatar | Log out
 //                (the avatar opens the Profile page)
 //
 // PAGE DIFFERENCE:
@@ -42,7 +42,15 @@ function Header() {
 
   return (
     <header className="header">
-      <Link to="/" className="brand"><h1>TriniTaste</h1></Link>
+      {/* The brand: pot logo + site name. Clicking either goes Home.
+          The logo file lives in frontend/public/favicon.svg, and files in
+          "public" are served from the site root, so the address is /favicon.svg.
+          alt="" because the logo is decoration next to the text name,
+          so screen readers skip it instead of reading it twice. */}
+      <Link to="/" className="brand" aria-label="TriniTaste home">
+        <img src="/favicon.svg" alt="" width="38" height="38" className="brand-logo" />
+        <h1>TriniTaste</h1>
+      </Link>
 
       <nav className="nav-links" aria-label="Main">
         <NavLink to="/" end>Home</NavLink>
@@ -60,7 +68,7 @@ function Header() {
 
       {user ? (
         <div className="nav-user">
-          {/* The avatar is now a link to the Profile page */}
+          {/* The avatar is a link to the Profile page */}
           <Link to="/profile" className="avatar" title="My profile" aria-label="My profile">{initials}</Link>
           <button type="button" className="nav-btn" onClick={logout}>Log out</button>
         </div>
